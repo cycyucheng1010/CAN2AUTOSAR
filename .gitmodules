@@ -1,0 +1,9 @@
+[submodule "submodules/cantools"]
+	path = submodules/cantools
+	url = https://github.com/cantools/cantools.git
+[submodule "submodules/python-can"]
+	path = submodules/python-can
+	url = https://github.com/hardbyte/python-can.git
+[submodule "submodules/autoas-as"]
+	path = submodules/autoas-as
+	url = https://github.com/autoas/as.git
