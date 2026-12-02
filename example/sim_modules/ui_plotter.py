@@ -9,24 +9,27 @@ from matplotlib.animation import FuncAnimation
 from matplotlib.widgets import Button, Slider
 
 from .can_worker import SimState
-from .dbc_loader import DbcContext
+from .dbc_loader import DbcContext, SignalSpec
+from .e2e_p11 import E2EP11Binding
 from .physics import ThermalCoupling
 
 
 class LiveCanPlotter:
-    """動態建立 N 張即時波形子圖、N 條互動滑桿與 Pause/Start 按鈕。"""
+    """動態建立即時波形子圖、互動滑桿與 Pause/Start 按鈕（自動隱藏 E2E 協定欄位避免版面擁擠）。"""
 
     def __init__(
         self,
         ctx: DbcContext,
         state: SimState,
         thermal: ThermalCoupling | None = None,
+        e2e: E2EP11Binding | None = None,
         max_points: int = 200,
         on_close_callback: Callable[[], None] | None = None,
     ) -> None:
         self._ctx = ctx
         self._state = state
         self._thermal = thermal
+        self._e2e = e2e
         self._window_s = max(5.0, ctx.cycle_s * max_points)
         self._on_close_callback = on_close_callback
 
@@ -35,11 +38,24 @@ class LiveCanPlotter:
         self._btn_run: Button | None = None
         self._anim: FuncAnimation | None = None
 
+    def _select_plot_specs(self) -> list[SignalSpec]:
+        """排除由協定/物理模型自動推導的輔助欄位，保留主要物理訊號於圖表與滑桿。"""
+        hidden: set[str] = set()
+        if self._e2e is not None:
+            hidden.update(self._e2e.signal_names)
+        if self._thermal is not None:
+            for auto_sig in ("enginestate", "coolingfanreq"):
+                name = self._ctx.find_signal_name(auto_sig)
+                if name:
+                    hidden.add(name)
+        filtered = [sp for sp in self._ctx.specs if sp.name not in hidden]
+        return filtered if filtered else list(self._ctx.specs)
+
     def show(self) -> None:
         ctx = self._ctx
         state = self._state
         thermal = self._thermal
-        specs = ctx.specs
+        specs = self._select_plot_specs()
         n_sigs = len(specs)
 
         panel_bottom = 0.03

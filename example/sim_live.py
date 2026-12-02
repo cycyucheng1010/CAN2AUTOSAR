@@ -22,6 +22,7 @@ from sim_modules import (
     LiveCanPlotter,
     SimState,
     create_thermal_model_if_applicable,
+    detect_e2e_p11_binding,
     load_dbc_context,
     resolve_default_dbc,
 )
@@ -50,9 +51,10 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
 
-    # 1. 載入 DBC 與物理模型
+    # 1. 載入 DBC、物理模型與 AUTOSAR E2E Profile 11 綁定
     ctx = load_dbc_context(args.dbc)
     thermal = create_thermal_model_if_applicable(ctx)
+    e2e = detect_e2e_p11_binding(ctx)
 
     print(f"[DBC] Loaded   : {ctx.dbc_path}")
     print(
@@ -66,6 +68,11 @@ def main() -> None:
             f"[PHYS] Thermal coupling enabled: {thermal.rpm_signal} -> {thermal.temp_signal} "
             "(Thermostat 82~92 degC, Fan ON>=96 / OFF<=91 degC)"
         )
+    if e2e is not None:
+        print(
+            f"[E2E]  Profile 11 enabled: DataID=0x{e2e.data_id:04X} (NIBBLE), "
+            f"CRC@{e2e.crc_offset}, Counter@{e2e.counter_offset}"
+        )
 
     # 2. 初始化多格式 Logger（CSV + ASC + BLF）、共享狀態與 CAN Worker
     logger = CanDataLogger(ctx, channel_name=BUS_CHANNEL)
@@ -75,6 +82,7 @@ def main() -> None:
         state=state,
         logger=logger,
         thermal=thermal,
+        e2e=e2e,
         interface=BUS_INTERFACE,
         channel=BUS_CHANNEL,
     )
@@ -84,6 +92,7 @@ def main() -> None:
         ctx=ctx,
         state=state,
         thermal=thermal,
+        e2e=e2e,
         max_points=MAX_POINTS,
     )
 

@@ -9,6 +9,7 @@ from collections import deque
 import can
 
 from .dbc_loader import DbcContext
+from .e2e_p11 import E2EP11Binding
 from .logger import CanDataLogger
 from .physics import ThermalCoupling
 
@@ -48,6 +49,7 @@ class CanSimWorker:
         state: SimState,
         logger: CanDataLogger,
         thermal: ThermalCoupling | None = None,
+        e2e: E2EP11Binding | None = None,
         interface: str = "virtual",
         channel: str = "vcan0",
     ) -> None:
@@ -55,6 +57,9 @@ class CanSimWorker:
         self._state = state
         self._logger = logger
         self._thermal = thermal
+        self._e2e = e2e
+        self._engine_state_sig = ctx.find_signal_name("enginestate")
+        self._fan_req_sig = ctx.find_signal_name("coolingfanreq")
         self._interface = interface
         self._channel = channel
 
@@ -106,9 +111,21 @@ class CanSimWorker:
                 targets = dict(state.targets)
 
             if is_running:
+                e2e_names = self._e2e.signal_names if self._e2e is not None else set()
+                derived_names = set()
+                if thermal is not None:
+                    derived_names.add(thermal.temp_signal)
+                    if self._engine_state_sig:
+                        derived_names.add(self._engine_state_sig)
+                    if self._fan_req_sig:
+                        derived_names.add(self._fan_req_sig)
+
                 payload_dict: dict[str, float] = {}
                 for sp in ctx.specs:
-                    if thermal is not None and sp.name == thermal.temp_signal:
+                    if sp.name in e2e_names:
+                        payload_dict[sp.name] = 0
+                        continue
+                    if sp.name in derived_names:
                         continue
                     desired = targets[sp.name]
                     curr_vals[sp.name] += (desired - curr_vals[sp.name]) * 0.25
@@ -120,14 +137,28 @@ class CanSimWorker:
                     new_temp = thermal.model.step(curr_rpm, dt, ambient_temp)
                     curr_vals[thermal.temp_signal] = new_temp
                     payload_dict[thermal.temp_signal] = new_temp
+
+                    if self._engine_state_sig:
+                        payload_dict[self._engine_state_sig] = 0 if curr_rpm < 50.0 else 2
+                    if self._fan_req_sig:
+                        if not thermal.model.fan_on:
+                            payload_dict[self._fan_req_sig] = 0
+                        elif new_temp >= 105.0:
+                            payload_dict[self._fan_req_sig] = 2
+                        else:
+                            payload_dict[self._fan_req_sig] = 1
+
                     phys_note = thermal.model.status_note()
                     with state.lock:
                         state.latest_phys_note = phys_note
 
-                raw_payload = ctx.message.encode(payload_dict)
+                raw_payload = bytearray(ctx.message.encode(payload_dict))
+                if self._e2e is not None:
+                    raw_payload, _, _ = self._e2e.protect(raw_payload)
+
                 frame = can.Message(
                     arbitration_id=ctx.message.frame_id,
-                    data=raw_payload,
+                    data=bytes(raw_payload),
                     is_extended_id=ctx.message.is_extended_frame,
                     timestamp=self._t_wall_start + elapsed,
                     channel=self._channel,
@@ -160,18 +191,28 @@ class CanSimWorker:
 
             row_vals: list[float] = []
             sig_parts: list[str] = []
+            e2e_names = self._e2e.signal_names if self._e2e is not None else set()
+            auto_hidden = {n for n in (self._engine_state_sig, self._fan_req_sig) if n}
             for sp in ctx.specs:
                 val = float(decoded[sp.name])
                 row_vals.append(val)
-                sig_parts.append(f"{sp.name}={val:.2f}{sp.unit}")
+                if sp.name in e2e_names or sp.name in auto_hidden:
+                    continue
+                sig_parts.append(f"{sp.name}={val:.1f}{sp.unit}")
+
+            e2e_note = ""
+            if self._e2e is not None:
+                crc_v = int(decoded[self._e2e.crc_signal])
+                cnt_v = int(decoded[self._e2e.counter_signal])
+                e2e_note = f" | E2E(CRC=0x{crc_v:02X},Cnt={cnt_v:2d})"
 
             self._logger.write(msg, elapsed_s, raw_hex, row_vals)
 
             with state.lock:
                 phys_note = state.latest_phys_note
                 trace_str = (
-                    f"t={elapsed_s:6.2f}s | {ctx.message.name}(0x{msg.arbitration_id:03X}) "
-                    f"| RAW=[{raw_hex}] | " + " | ".join(sig_parts) + phys_note
+                    f"t={elapsed_s:6.2f}s | 0x{msg.arbitration_id:03X} "
+                    f"| RAW=[{raw_hex}] | " + " | ".join(sig_parts) + e2e_note + phys_note
                 )
                 state.times.append(elapsed_s)
                 for sp, val in zip(ctx.specs, row_vals):

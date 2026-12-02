@@ -1,0 +1,34 @@
+{
+  "Class": "Com",
+  "E2E": "./E2E.json",
+  "Networks": [
+    {
+      "Name": "CAN0",
+      "Network": "CAN",
+      "Device": "simulator_v2",
+      "Port": 0,
+      "Baudrate": 500000,
+      "Me": "AMSC_Cluster",
+      "UseDbc": true,
+      "Dbc": "../../my_vehicle.dbc",
+      "TimeoutFactor": 3,
+      "EnableMessageRxTimeoutNotification": true,
+      "EnableMessageTxCallout": true,
+      "EnableMessageRxCallout": true,
+      "Groups": [
+        {
+          "Name": "EngineDataGroup",
+          "Signals": ["EngineRPM", "CoolantTemp", "EngineState", "CoolingFanReq"]
+        },
+        {
+          "Name": "ClusterStatusGroup",
+          "Signals": ["OverheatWarnLamp", "ClusterMode", "AmbientTempExt"]
+        }
+      ],
+      "E2E": [
+        { "Name": "AMSC_EngineData", "Profile": "P11" },
+        { "Name": "AMSC_ClusterStatus", "Profile": "P11" }
+      ]
+    }
+  ]
+}
