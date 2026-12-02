@@ -84,7 +84,7 @@ Byte 7    (bits 56..59) : EngineData_Counter (4-bit E2E P11 Alive Counter 0..14)
 python example/build_dbc.py
 
 # 2. 使用 cantools 檢視 4 條報文與完整 Bit Layout
-python -m cantools dump ./my_vehicle.dbc
+python -m cantools dump example/my_vehicle.dbc
 
 # 3. （選用）驗證 submodules/autoas-as 原生 DBC 解析器相容性（需先 pip install ply）
 python -c "import sys; sys.path.append('submodules/autoas-as/tools'); from generator.dbc import parse; p = parse('my_vehicle.dbc'); print([m['Name'] for m in p['Messages']])"

@@ -1,2 +1,5 @@
 env
-*.dbc
+example/*.dbc
+example/*.csv
+example/*.blf
+example/*.asc

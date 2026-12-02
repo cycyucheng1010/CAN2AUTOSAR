@@ -84,7 +84,7 @@ Run from the project root (`C:\AUTOSAR-open`):
 python example/build_dbc.py
 
 # 2. Inspect all 4 messages and bit layouts with cantools
-python -m cantools dump ./my_vehicle.dbc
+python -m cantools dump example/my_vehicle.dbc
 
 # 3. (Optional) Verify compatibility with submodules/autoas-as native DBC parser (requires `pip install ply`)
 python -c "import sys; sys.path.append('submodules/autoas-as/tools'); from generator.dbc import parse; p = parse('my_vehicle.dbc'); print([m['Name'] for m in p['Messages']])"

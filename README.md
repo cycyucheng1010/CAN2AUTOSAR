@@ -1,4 +1,4 @@
-# AUTOSAR-open — 開源 CAN 與 Classic AUTOSAR 多專案整合工作區
+# CAN2AUTOSAR — 開源 CAN 與 Classic AUTOSAR 多專案整合工作區
 
 本專案透過 **Git Submodule** 整合現有開源車用專案，在不依賴商業軟體（如 Vector CANoe / CANdb++）與實體 CAN 硬體的情況下，進行 CAN Database 建立、訊號模擬與視覺化開發。
 

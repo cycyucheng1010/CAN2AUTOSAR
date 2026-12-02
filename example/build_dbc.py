@@ -13,9 +13,9 @@
    - 每個訊號皆定義 Initial Value (GenSigStartValue) 與 Invalid / SNA 值 (VAL_)
    - 完整 DBC 屬性：BusType, Baudrate, ILUsed, GenMsgSendType, GenMsgCycleTime, GenMsgDelayTime
 
-執行方式（於專案根目錄 C:\\AUTOSAR-open）：
+執行方式（於專案根目錄）：
     python example/build_dbc.py
-    python -m cantools dump ./my_vehicle.dbc
+    python -m cantools dump example/my_vehicle.dbc
 """
 
 from __future__ import annotations
@@ -371,9 +371,9 @@ def build_database() -> Database:
 
 def main() -> None:
     db = build_database()
-    out_path = Path("my_vehicle.dbc")
+    out_path = Path(__file__).resolve().parent / "my_vehicle.dbc"
     cantools.database.dump_file(db, str(out_path))
-    print(f"[DBC] Generated Classic AUTOSAR DBC: {out_path.resolve()}")
+    print(f"[DBC] Generated Classic AUTOSAR DBC: {out_path}")
     print(f"[DBC] Nodes    : {[n.name for n in db.nodes]}")
     for msg in db.messages:
         print(
