@@ -1,0 +1,12 @@
+build/
+.toolchains/
+__pycache__/
+*.pyc
+*.o
+*.elf
+*.bin
+*.s19
+*.map
+*.csv
+*.asc
+*.blf

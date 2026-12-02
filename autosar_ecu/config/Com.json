@@ -1,0 +1,23 @@
+{
+  "Class": "Com",
+  "MainFunctionPeriod": 10,
+  "E2E": "./E2E.json",
+  "Networks": [
+    {
+      "Name": "CAN0",
+      "Network": "CAN",
+      "Me": "AMSC_Cluster",
+      "UseDbc": true,
+      "Dbc": "./my_vehicle_com.dbc",
+      "TimeoutFactor": 3,
+      "EnableMessageRxTimeoutNotification": true,
+      "EnableMessageRxNotification": true,
+      "EnableMessageTxCallout": true,
+      "EnableMessageRxCallout": true,
+      "E2E": [
+        { "Name": "AMSC_EngineData", "Profile": "P11" },
+        { "Name": "AMSC_ClusterStatus", "Profile": "P11" }
+      ]
+    }
+  ]
+}

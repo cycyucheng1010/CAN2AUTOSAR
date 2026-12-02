@@ -1,0 +1,22 @@
+{
+  "Class": "CanIf",
+  "RxPacketPoolSize": 8,
+  "RxPacketDataSize": 8,
+  "TxPacketPoolSize": 8,
+  "TxPacketDataSize": 8,
+  "Networks": [
+    {
+      "Name": "CAN0",
+      "Me": "AMSC_Cluster",
+      "Dbc": "./my_vehicle_com.dbc",
+      "UseDbc": true,
+      "E2E": ["AMSC_EngineData", "AMSC_ClusterStatus"],
+      "RxPdus": [
+        { "Name": "P2P_RX", "Id": "0x7E0", "Hoh": 0, "Up": "CanTp" }
+      ],
+      "TxPdus": [
+        { "Name": "P2P_TX", "Id": "0x7E8", "Hoh": 0, "Up": "CanTp" }
+      ]
+    }
+  ]
+}

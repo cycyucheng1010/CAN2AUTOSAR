@@ -1,0 +1,8 @@
+{
+  "Class": "CanTp",
+  "Channels": [
+    {
+      "Name": "P2P"
+    }
+  ]
+}

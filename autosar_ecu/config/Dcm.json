@@ -1,0 +1,69 @@
+{
+  "Class": "Dcm",
+  "Timings": {
+    "S3Server": 5000,
+    "P2ServerMax": 50,
+    "P2StarServerMax": 5000
+  },
+  "Buffer": {
+    "Rx": 128,
+    "Tx": 128
+  },
+  "Channels": [
+    {
+      "Name": "P2P"
+    }
+  ],
+  "Sessions": [
+    {
+      "Name": "Default",
+      "Id": "0x01"
+    },
+    {
+      "Name": "Extended",
+      "Id": "0x03"
+    }
+  ],
+  "Securities": [],
+  "Services": [
+    {
+      "Name": "Session Control",
+      "Id": "0x10",
+      "Access": ["physical"],
+      "Sessions": ["Default", "Extended"],
+      "Securities": [],
+      "API": "App_GetSessionChangePermission"
+    },
+    {
+      "Name": "Read DID",
+      "Id": "0x22",
+      "DIDs": [
+        {
+          "Name": "ClusterTelemetry",
+          "Id": "0x0100",
+          "Size": 8,
+          "API": "App_ReadDid_0100_Telemetry"
+        },
+        {
+          "Name": "ClusterDiagCounters",
+          "Id": "0x0101",
+          "Size": 8,
+          "API": "App_ReadDid_0101_Counters"
+        },
+        {
+          "Name": "VIN",
+          "Id": "0xF190",
+          "Size": 17,
+          "API": "App_ReadDid_F190_VIN"
+        }
+      ]
+    },
+    {
+      "Name": "Tester Present",
+      "Id": "0x3E",
+      "Access": ["physical"],
+      "Sessions": ["Default", "Extended"],
+      "Securities": []
+    }
+  ]
+}

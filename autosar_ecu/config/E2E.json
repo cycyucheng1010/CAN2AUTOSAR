@@ -1,0 +1,23 @@
+{
+  "Class": "E2E",
+  "ProtectP11": [
+    {
+      "Name": "AMSC_ClusterStatus",
+      "DataID": "0x0200",
+      "DataIDMode": "NIBBLE",
+      "CRCOffset": 48,
+      "CounterOffset": 56,
+      "DataIDNibbleOffset": 60
+    }
+  ],
+  "CheckP11": [
+    {
+      "Name": "AMSC_EngineData",
+      "DataID": "0x0100",
+      "DataIDMode": "NIBBLE",
+      "CRCOffset": 48,
+      "CounterOffset": 56,
+      "DataIDNibbleOffset": 60
+    }
+  ]
+}
