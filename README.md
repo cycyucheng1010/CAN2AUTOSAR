@@ -1,6 +1,6 @@
 # CAN2AUTOSAR — 開源 CAN 與 Classic AUTOSAR 多專案整合工作區
 
-本專案透過 **Git Submodule** 整合現有開源車用專案，在不依賴商業軟體（如 Vector CANoe / CANdb++）與實體 CAN 硬體的情況下，涵蓋從 `.dbc` 建立、Python 虛擬 CAN 模擬，到以 **QEMU ARM** 執行 **Classic AUTOSAR 4.4** ECU（含 E2E、UDS 診斷與 ASPICE SWE.4/SWE.5 驗證）的完整開源工作流。
+本專案透過 **Git Submodule** 整合現有開源車用專案，在不依賴商業軟體（如 Vector CANoe / CANdb++）與實體 CAN 硬體的情況下，提供從 `.dbc` 建立、Python 虛擬模擬，到以 **QEMU ARM** 執行 Classic AUTOSAR BSW 精簡 ECU 的開源學習工作區。
 
 ## 開發原則
 
@@ -17,7 +17,8 @@ CAN2AUTOSAR/
 ├── .gitmodules                     # Submodule 設定（cantools / python-can / autoas-as）
 ├── env/                            # 統一建置於根目錄的 Python 虛擬環境
 ├── example/                        # DBC 建立與純 Python 即時虛擬 CAN 模擬範例
-├── autosar_ecu/                    # Classic AUTOSAR 4.4 ECU（QEMU ARM 模擬與測試）
+├── simple_ecu/                     # 基於 autoas-as BSW 與狀態機（FSM）的 QEMU ARM 精簡 ECU
+├── autosar_ecu/                    # 【預留】完整 Classic AUTOSAR ECU 目標與達成條件說明
 ├── doc/                            # 新手系列教學文件（10 篇 3 分鐘內短文）
 └── submodules/                     # 【不修改】現有開源專案（純供呼叫 / 連結）
     ├── cantools/
@@ -33,15 +34,16 @@ CAN2AUTOSAR/
 | :--- | :--- | :--- |
 | `submodules/cantools` | https://github.com/cantools/cantools | 建立與解析 `.dbc`（Nodes / Signals / Bits / Cycle Rate） |
 | `submodules/python-can` | https://github.com/hardbyte/python-can | CAN 匯流排收發、虛擬通道與 `.asc`/`.blf` 紀錄 |
-| `submodules/autoas-as` | https://github.com/autoas/as | Classic AUTOSAR 4.4 BSW 與設定碼產生器（整合於 `autosar_ecu/`） |
+| `submodules/autoas-as` | https://github.com/autoas/as | Classic AUTOSAR 4.4 BSW 與設定碼產生器（目前整合於 `simple_ecu/`） |
 
 ---
 
 ## 各模組導覽
 
-- **新手教學文件（[`doc/`](doc/README.md)）**：從零認識 CAN/DBC、E2E、Classic AUTOSAR 分層、QEMU 裸機、UDS 與 ASPICE SWE.4/SWE.5，共 10 篇短文，請見 [doc/README.md](doc/README.md)。
-- **純 Python 虛擬 CAN 範例（[`example/`](example/README.zh-TW.md)）**：DBC 建立與即時波形模擬入門，詳細用法請參考 [example/README.zh-TW.md](example/README.zh-TW.md) 或 [example/README.md](example/README.md)。
-- **QEMU Classic AUTOSAR ECU（[`autosar_ecu/`](autosar_ecu/README.md)）**：唯讀串接 `example/my_vehicle.dbc` 與 `submodules/autoas-as` 的 ARM926EJ-S 模擬 ECU、即時橋接與自動化測試，詳細用法請參考 [autosar_ecu/README.md](autosar_ecu/README.md)。
+- **新手教學文件（[`doc/`](doc/README.md)）**：從零認識 CAN/DBC、E2E、Classic AUTOSAR 分層、QEMU 裸機、UDS 與 ASPICE SWE.4/SWE.5，請見 [doc/README.md](doc/README.md)。
+- **純 Python 虛擬 CAN 範例（[`example/`](example/README.zh-TW.md)）**：DBC 建立與即時模擬入門，請見 [example/README.zh-TW.md](example/README.zh-TW.md) 或 [example/README.md](example/README.md)。
+- **QEMU ARM 精簡 ECU（[`simple_ecu/`](simple_ecu/README.md)）**：串接 `example/my_vehicle.dbc` 與 `submodules/autoas-as` BSW 堆疊的裸機 QEMU 範例與測試，請見 [simple_ecu/README.md](simple_ecu/README.md)。
+- **完整 Classic AUTOSAR ECU（[`autosar_ecu/`](autosar_ecu/README.md)）**：預留目錄，內含達成完整 AUTOSAR（OS / RTE / SWC Runnable / EcuM / Dem 等）的驗收條件，請見 [autosar_ecu/README.md](autosar_ecu/README.md)。
 
 ---
 
@@ -60,7 +62,7 @@ pip install --upgrade pip
 pip install -e ./submodules/python-can -e ./submodules/cantools
 pip install matplotlib ply jinja2 pycrc scons
 
-# 3. 安裝 QEMU 與 ARM 裸機交叉編譯工具鏈（供 autosar_ecu/ 使用）
+# 3. 安裝 QEMU 與 ARM 裸機交叉編譯工具鏈（供 simple_ecu/ 使用）
 sudo apt-get update && sudo apt-get install -y qemu-system-arm gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi
 ```
 
@@ -70,11 +72,10 @@ sudo apt-get update && sudo apt-get install -y qemu-system-arm gcc-arm-none-eabi
 
 ## To-do List
 
-- [x] 整合 `submodules/autoas-as` 與 QEMU ARM Classic AUTOSAR ECU 模擬（`autosar_ecu/`）
-- [x] 擴充雙向報文、E2E Profile 11 與 UDS（ISO-TP）診斷互動範例及自動化測試（SWE.4 / SWE.5）
-- [x] 建立新手入門系列教學文件（`doc/`）
+- [x] 建立 `simple_ecu/`：整合 `submodules/autoas-as` BSW、QEMU ARM、E2E Profile 11、UDS 診斷與 SWE.4/SWE.5 自動化測試
+- [x] 建立新手入門系列教學文件（`doc/`）與完整 AUTOSAR 驗收規格（`autosar_ecu/README.md`）
+- [ ] 實作 `autosar_ecu/`：補齊 OSEK OS、ARXML/RTE、標準 SWC Runnable、`EcuM`/`Dem`/`NvM` 與 MISRA 靜態分析
 - [ ] 支援實體 CAN 硬體介面（Vector / PEAK / SocketCAN）
-- [ ] 整合 `autoas-as` 原生 PC 工具（`CanBusSimulator` / `asone`）與靜態分析（MISRA C）
 - [ ] 評估導入圖形化 CAN 模擬工具（例如 `COVESA/CANdevStudio`）
 
 ---

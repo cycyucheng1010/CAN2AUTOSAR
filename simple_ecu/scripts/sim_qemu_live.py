@@ -4,7 +4,7 @@ Strictly read-only with respect to `example/`:
 - Loads `example/my_vehicle.dbc` and reuses `example/sim_modules` (`dbc_loader`, `physics`, `e2e_p11`).
 - Acts as `AMSC_Engine` transmitting 50 ms cyclic E2E P11 `0x100 AMSC_EngineData` to QEMU.
 - Receives and decodes 100 ms cyclic E2E P11 `0x200 AMSC_ClusterStatus` emitted by QEMU.
-- Logs both TX and RX frames to `autosar_ecu/build/logs/` (.asc / .blf / .csv).
+- Logs both TX and RX frames to `simple_ecu/build/logs/` (.asc / .blf / .csv).
 - Supports both interactive Matplotlib GUI and `--headless` CLI operation.
 """
 
@@ -84,7 +84,7 @@ class QemuLiveSim:
         self._t0_wall = time.time()
         self._t0_mono = time.perf_counter()
 
-        # Setup log files in autosar_ecu/build/logs/
+        # Setup log files in simple_ecu/build/logs/
         log_dir = ECU_ROOT / "build" / "logs"
         log_dir.mkdir(parents=True, exist_ok=True)
         self.asc_path = log_dir / "qemu_autosar_sim.asc"

@@ -1,8 +1,8 @@
 # 09 — 虛實合流與自動化測試：把整個系統跑起來
 
-> 預估閱讀時間：約 2.5 分鐘｜對應程式：[autosar_ecu/scripts/qemu_can.py](../autosar_ecu/scripts/qemu_can.py)、[sim_qemu_live.py](../autosar_ecu/scripts/sim_qemu_live.py)、[tests/test_qemu_e2e.py](../autosar_ecu/tests/test_qemu_e2e.py)
+> 預估閱讀時間：約 2.5 分鐘｜對應程式：[simple_ecu/scripts/qemu_can.py](../simple_ecu/scripts/qemu_can.py)、[sim_qemu_live.py](../simple_ecu/scripts/sim_qemu_live.py)、[tests/test_qemu_e2e.py](../simple_ecu/tests/test_qemu_e2e.py)
 
-來到最後一篇！我們已經有了跑在 QEMU 裡的 Classic AUTOSAR 儀表 ECU，現在來看看 Host 端如何把 **`example/my_vehicle.dbc` 的引擎模擬器**、**UDS 診斷儀** 與 **自動化驗收測試** 全部串成一個完整閉環。
+前面已經打造好跑在 QEMU 裡的精簡儀表 ECU，現在來看看 Host 端如何把 **`example/my_vehicle.dbc` 的引擎模擬器**、**UDS 診斷儀** 與 **自動化驗收測試** 全部串成一個完整閉環。
 
 ---
 
@@ -14,7 +14,7 @@
 
 2. **`sim_qemu_live.py`（雙向即時模擬器）**
    - 以**唯讀**方式直接 import `example/sim_modules` 的熱力學模型與 E2E P11 產生器。
-   - 每 50 ms 送出 `0x100 AMSC_EngineData` 到 QEMU，同時即時解碼並顯示 QEMU 回傳的 `0x200 AMSC_ClusterStatus`（警示燈、模式、E2E 狀態），並將雙向流量存成 `.csv`/`.asc`/`.blf`（於 `autosar_ecu/build/logs/`）。
+   - 每 50 ms 送出 `0x100 AMSC_EngineData` 到 QEMU，同時即時解碼並顯示 QEMU 回傳的 `0x200 AMSC_ClusterStatus`（警示燈、模式、E2E 狀態），並將雙向流量存成 `.csv`/`.asc`/`.blf`（於 `simple_ecu/build/logs/`）。
    - GUI 模式附有 **RPM 滑桿**、**Pause TX（測逾時）** 與 **Inject Bad E2E CRC（測 E2E 故障）** 按鈕；無圖形介面時自動切換 `--headless`。
 
 3. **`tests/test_qemu_e2e.py`（一鍵全自動端對端驗證）**
@@ -34,20 +34,20 @@
 
 ```bash
 # 1. 一鍵自動產碼、交叉編譯 ARM ELF，並執行 6 項 QEMU 端對端驗證測試
-make -C autosar_ecu test
+make -C simple_ecu test
 
-# 2. 若想手動互動（開啟 3 個終端機）：
-# Terminal 1: 啟動 QEMU Classic AUTOSAR ECU
-make -C autosar_ecu run-qemu
+# 2. 若想手動互動（開啟 3~4 個終端機）：
+# Terminal 1: 啟動 QEMU 精簡 ECU
+make -C simple_ecu run-qemu
 # Terminal 2: 啟動多用戶端 CAN Hub
-./env/bin/python3 autosar_ecu/scripts/qemu_can.py --qemu-port 9000 --listen-port 9001
+./env/bin/python3 simple_ecu/scripts/qemu_can.py --qemu-port 9000 --listen-port 9001
 # Terminal 3: 跑引擎模擬器（加 --headless 可在純文字終端機執行）
-./env/bin/python3 autosar_ecu/scripts/sim_qemu_live.py --port 9001 --headless --rpm 3600 --duration 10
+./env/bin/python3 simple_ecu/scripts/sim_qemu_live.py --port 9001 --headless --rpm 3600 --duration 10
 # Terminal 4 (選用): 隨時插電腦查 UDS 診斷
-./env/bin/python3 autosar_ecu/scripts/uds_tester.py --port 9001 --all
+./env/bin/python3 simple_ecu/scripts/uds_tester.py --port 9001 --all
 ```
 
-恭喜你走完從零建立 DBC、虛擬模擬、E2E 功能安全、Classic AUTOSAR 分層與產碼、QEMU 裸機驅動到 UDS 診斷的完整旅程！
+跑通整條虛實閉環後，最後一篇將帶你從車廠 **ASPICE（SWE.4 / SWE.5）** 的角度，看懂這些測試各自對應哪一層品質驗證！
 
 ---
 

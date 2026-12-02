@@ -1,6 +1,6 @@
 # 04 — 初探 Classic AUTOSAR：為什麼要分這麼多層？
 
-> 預估閱讀時間：約 3 分鐘｜對應程式：[submodules/autoas-as/infras/](../submodules/autoas-as/infras/)、[autosar_ecu/src/main.c](../autosar_ecu/src/main.c)
+> 預估閱讀時間：約 3 分鐘｜對應程式：[submodules/autoas-as/infras/](../submodules/autoas-as/infras/)、[simple_ecu/src/main.c](../simple_ecu/src/main.c)
 
 第一次看到 AUTOSAR 架構圖的新手，常會被滿牆的縮寫嚇到：`MCAL`、`CanIf`、`PduR`、`Com`、`E2E`、`CanTp`、`Dcm`、`SWC`……其實它的核心理念非常單純：**「把硬體與應用邏輯徹底切開，讓軟體能跨晶片重複使用」**。
 
@@ -47,7 +47,7 @@ flowchart TB
 3. **E2E + Com**：`Com` 在把資料寫入緩衝區前，會先呼叫自動生成的 `RxIpduCallout`（即 `E2E_P11Check`）：
    - **驗證通過**：更新訊號緩衝區、重設 150 ms 逾時計時器，並通知應用層。
    - **驗證失敗**：直接丟棄這筆髒資料，不重設逾時計時器！
-4. **SWC（`App_Cluster.c`）**：應用層完全不需要知道 CAN ID 是 `0x100`、也不用自己寫位元位移，只需呼叫 `Com_ReceiveSignal(COM_SID_CoolantTemp, &temp_raw)` 就能拿到乾淨的訊號！
+4. **應用層（`App_Cluster.c`）**：應用層完全不需要知道 CAN ID 是 `0x100`、也不用自己寫位元位移，只需讀取解碼後的訊號交給狀態機判斷即可！（註：`simple_ecu/` 為了教學精簡，直接由應用層呼叫 `Com_ReceiveSignal()`；正式完整 Classic AUTOSAR 會在中間再夾一層 **RTE** 與 **OSEK OS**，詳見 [autosar_ecu/README.md](../autosar_ecu/README.md)。）
 
 這就是 Classic AUTOSAR 分層的威力：**每一層只管一件事，而且全由標準介面串起來。**
 

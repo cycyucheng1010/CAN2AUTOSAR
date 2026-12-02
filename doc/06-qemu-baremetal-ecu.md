@@ -1,10 +1,10 @@
 # 06 — 在電腦裡養一顆 ARM 晶片：QEMU 裸機與 MCAL 驅動
 
-> 預估閱讀時間：約 3 分鐘｜對應程式：[autosar_ecu/platform/versatilepb/](../autosar_ecu/platform/versatilepb/)、[autosar_ecu/Makefile](../autosar_ecu/Makefile)
+> 預估閱讀時間：約 3 分鐘｜對應程式：[simple_ecu/platform/versatilepb/](../simple_ecu/platform/versatilepb/)、[simple_ecu/Makefile](../simple_ecu/Makefile)
 
 沒有實體車用開發板，怎麼跑真正的嵌入式 C 程式？答案就是 **QEMU**——一套能精確模擬 CPU 指令與硬體週邊（計時器、序列埠）的開源虛擬機。
 
-本專案使用 `arm-none-eabi-gcc` 把 AUTOSAR BSW 與應用層交叉編譯成 **ARM926EJ-S 裸機執行檔**（`amsc_cluster_qemu.elf`，僅約 29.7 KB），直接跑在 `qemu-system-arm -M versatilepb` 上。所謂**裸機（Bare-Metal）**，就是裡面沒有 Linux 或 Windows，開機第一條指令直接跑我們自己的程式！
+本專案使用 `arm-none-eabi-gcc` 把 AUTOSAR BSW 與應用層交叉編譯成 **ARM926EJ-S 裸機執行檔**（`amsc_cluster_qemu.elf`，僅約 30.3 KB），直接跑在 `qemu-system-arm -M versatilepb` 上。所謂**裸機（Bare-Metal）**，就是裡面沒有 Linux 或 Windows，開機第一條指令直接跑我們自己的程式！
 
 ---
 
@@ -42,4 +42,4 @@
 
 ---
 
-[← 上一篇：05 — DBC 自動程式碼生成](./05-dbc-to-codegen.md) ｜ [目錄](./README.md) ｜ [下一篇：07 — 儀表 SWC 與安全降級機制 →](./07-cluster-swc-failsafe.md)
+[← 上一篇：05 — DBC 自動程式碼生成](./05-dbc-to-codegen.md) ｜ [目錄](./README.md) ｜ [下一篇：07 — 儀表狀態機（FSM）與安全降級 →](./07-cluster-swc-failsafe.md)

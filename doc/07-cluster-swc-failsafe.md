@@ -1,53 +1,49 @@
-# 07 — 儀表核心大腦：`App_Cluster.c` 過熱邏輯與安全降級
+# 07 — 儀表核心大腦：車用有限狀態機（FSM）與安全降級
 
-> 預估閱讀時間：約 2.5 分鐘｜對應程式：[autosar_ecu/src/main.c](../autosar_ecu/src/main.c)、[autosar_ecu/src/App_Cluster.c](../autosar_ecu/src/App_Cluster.c)
+> 預估閱讀時間：約 2.5 分鐘｜對應程式：[simple_ecu/src/main.c](../simple_ecu/src/main.c)、[simple_ecu/src/App_Cluster.h](../simple_ecu/src/App_Cluster.h)、[simple_ecu/src/App_Cluster.c](../simple_ecu/src/App_Cluster.c)
 
-底層 BSP 與 BSW 都打通後，終於來到整個 ECU 最核心的業務邏輯——**SWC（Software Component）**。在我們的專案裡，它由 [main.c](../autosar_ecu/src/main.c) 的排程器與 [App_Cluster.c](../autosar_ecu/src/App_Cluster.c) 共同組成。
-
----
-
-## `main.c`：Classic AUTOSAR 的週期心跳
-
-真實車用系統講求**時間確定性（Determinism）**，所有模組都按固定節拍運作。[main.c](../autosar_ecu/src/main.c) 的啟動與主迴圈非常直覺：
-
-1. **初始化 BSW 堆疊**：依序呼叫 `Can_Init → CanIf_Init → PduR_Init → E2E_Init → Com_Init → CanTp_Init → Dcm_Init`，最後啟動 CAN 通道與 `Com_IpduGroupStart(COM_GROUP_ID_CAN0, TRUE)`（若忘了這行，`Com` 不會收發任何訊號！）。
-2. **雙節拍排程迴圈**：
-   - **連續輪詢**：`Can_MainFunction_Read()` 與 `Can_MainFunction_Write()`（低延遲收發 CAN 幀）。
-   - **每 1 ms**：`Com_MainFunction_Fast()`。
-   - **每 10 ms**：依序執行 `Com_MainFunction()`、`CanTp_MainFunction()`、`Dcm_MainFunction()` 與 `App_Cluster_MainFunction_10ms()`。
+在車用嵌入式軟體中，用一堆布林旗標拼湊條件非常容易漏掉邊界組合；業界標準做法是採用**明確的有限狀態機（FSM，Finite State Machine）**，讓「每個狀態能接受哪些事件、要轉移去哪裡、進入時要做什麼」一目了然。（註：完整 Classic AUTOSAR 還需補上 OSEK OS、RTE 與標準 Runnable，詳見 [autosar_ecu/README.md](../autosar_ecu/README.md)。）
 
 ---
 
-## `App_Cluster.c` 的兩大核心行為
+## 1. ECU 生命週期 FSM（`main.c`）
 
-### 1. 過熱警示燈與遲滯判斷（`evaluate_overheat_lamp`）
-
-每隔 10 ms，`App_Cluster` 透過 `Com_ReceiveSignal()` 取出最新水溫（`raw = degC + 40`），以**遲滯門檻**決定 `OverheatWarnLamp` 狀態，避免水溫在臨界點上下浮動造成警示燈閃爍：
-
-| 水溫條件 | `OverheatWarnLamp` 狀態 | 說明 |
-| :--- | :--- | :--- |
-| `>= 108 °C` (`raw >= 148`) | `2` (`CRITICAL`) | 嚴重過熱警報 |
-| `>= 100 °C` (`raw >= 140`) | `1` (`WARNING`) | 過熱警告（從 `CRITICAL` 降溫須 `<= 104 °C` 才降階） |
-| `<= 95 °C` (`raw <= 135`) | `0` (`OFF`) | 溫度正常 |
-| `raw == 0xFF` | `3` (`SNA`) | 感測器無效值 → 觸發安全降級 |
-
-### 2. 安全狀態遷移（`enter_safe_state` → `DEGRADED_SAFE`）
-
-以下三種異常任一發生時，ECU 會立刻進入安全降級模式（`ClusterMode = 2 (DEGRADED_SAFE)`、`OverheatWarnLamp = 3 (SNA)`）：
-- **匯流排靜默逾時**：超過 **150 ms** 沒收到 `0x100`，`Com` 自動觸發 `CAN0_AMSC_EngineData_RX_RxTimeout()`。
-- **E2E P11 校驗失敗**：CRC 錯誤或 Counter 異常時，`Com` 拒收髒資料且不重設逾時計時器，150 ms 後同樣觸發降級。
-- **輸入合理性（Plausibility）異常**：收到 `EngineRPM > 8000` 或 `SNA` 無效值。
-
-一旦恢復收到合法的 E2E `0x100` 報文，`CAN0_AMSC_EngineData_RX_RxNotification()` 就會解除逾時旗標，平順恢復 `NORMAL`！
+[main.c](../simple_ecu/src/main.c) 以 `Ecu_LifecycleStateType` 管理整顆 ECU 的開機與週期排程：
+- **`ECU_STATE_STARTUP`**：初始化 UART、SP804 1 MHz Timer、BSW 堆疊（`Can → CanIf → PduR → E2E → Com → CanTp → Dcm`）與 `Com_IpduGroupStart()`，完成後切換至 `ECU_STATE_RUN`。
+- **`ECU_STATE_RUN`**：連續輪詢 `Can_MainFunction_Read/Write`，每 **1 ms** 執行 `Com_MainFunction_Fast()`，每 **10 ms** 執行 `Com`、`CanTp`、`Dcm` 與 `App_Cluster_MainFunction_10ms()`。
+- **`ECU_STATE_SAFE_HALT` / `default:`**：若狀態變數因異常落入非法值，立即停止 CAN 輸出並鎖定安全停機。
 
 ---
 
-## 為什麼車用 C 程式碼長得特別「嚴謹」？
+## 2. 儀表主狀態機與過熱警示子狀態機（`App_Cluster.c`）
 
-翻開 `App_Cluster.c`，你會發現它遵守 **ISO 26262** 與 **MISRA C:2012** 規範：
-- **零動態記憶體（禁用 `malloc` / `free`）**：避免碎片化與執行期記憶體不足。
-- **零遞迴、所有迴圈皆有上限**：確保每次 10 ms 排程都在可預測時間內完成。
-- **明確固定寬度型別（`uint8_t` / `uint16_t` / `uint32_t`）與完整大括號 `{}`**：消除跨平台字長差異與語法誤判風險。
+[App_Cluster.c](../simple_ecu/src/App_Cluster.c) 拆成兩層明確的 `switch` 狀態機，所有狀態轉移集中由 `App_Cluster_DispatchEvent()` 與 `App_Cluster_TransitionTo()` 處理（並在 UART0 印出 `FSM Transition: A -> B`）：
+
+```mermaid
+stateDiagram-v2
+    [*] --> INIT
+    INIT --> WAIT_RX : EV_INIT_DONE
+    WAIT_RX --> NORMAL : EV_RX_VALID
+    WAIT_RX --> DEGRADED_TIMEOUT : EV_RX_TIMEOUT
+    NORMAL --> DEGRADED_PLAUSIBILITY : EV_RX_IMPLAUSIBLE (SNA/超範圍)
+    NORMAL --> DEGRADED_TIMEOUT : EV_RX_TIMEOUT (150ms/E2E錯誤)
+    DEGRADED_PLAUSIBILITY --> NORMAL : EV_RX_VALID
+    DEGRADED_PLAUSIBILITY --> DEGRADED_TIMEOUT : EV_RX_TIMEOUT
+    DEGRADED_TIMEOUT --> NORMAL : 收到新 E2E 合法幀 (EV_RX_VALID)
+```
+
+為什麼要把降級細分成兩個狀態？
+- **`DEGRADED_PLAUSIBILITY`**（超範圍 `RPM > 8000` 或 `SNA`）：通訊沒斷，每 10 ms 持續重檢，訊號合理即恢復。
+- **`DEGRADED_TIMEOUT`**（150 ms 靜默或 E2E CRC 連續拒收）：**嚴格禁止使用舊緩衝區恢復**，必須等 `CAN0_AMSC_EngineData_RX_RxNotification()` 收到全新合法 E2E 幀才允許回到 `NORMAL`！
+
+進入 `NORMAL` 後，水溫交由 4 狀態的**過熱警示子狀態機（`App_LampFsm_Step`）**以遲滯門檻運作：`>= 100 °C` 轉 `WARNING`、`>= 108 °C` 轉 `CRITICAL`、降回 `<= 104 °C` 降階、降回 `<= 95 °C` 才回 `OFF`；收到 `0xFF` 直接轉 `SNA`。
+
+---
+
+## ISO 26262 / MISRA C:2012 防禦設計重點
+
+- **零動態記憶體（禁用 `malloc`/`free`）、零遞迴、所有迴圈皆有上限**。
+- **強制 `default:` 安全分支（MISRA C Rule 16.4）**：每個 `switch` 皆含 `default:`，即使記憶體位元翻轉造成非法列舉值，也能決定性落入安全狀態。
 
 ---
 

@@ -1,6 +1,6 @@
 """Automated End-to-End Integration Test for QEMU Classic AUTOSAR AMSC_Cluster ECU.
 
-Boots `autosar_ecu/build/amsc_cluster_qemu.elf` in `qemu-system-arm -M versatilepb`,
+Boots `simple_ecu/build/amsc_cluster_qemu.elf` in `qemu-system-arm -M versatilepb`,
 streams E2E Profile 11 CAN frames derived from `example/my_vehicle.dbc`, and verifies:
   1. Normal telemetry loop + E2E Profile 11 CRC/Counter/Nibble verification on 0x200
   2. Overheat lamp escalation (WARNING >= 100 C, CRITICAL >= 108 C) and hysteresis recovery

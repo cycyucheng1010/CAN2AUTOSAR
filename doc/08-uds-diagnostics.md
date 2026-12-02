@@ -1,6 +1,6 @@
 # 08 — 進廠插電腦的原理：ISO-TP 與 UDS 診斷服務
 
-> 預估閱讀時間：約 2.5 分鐘｜對應程式：[autosar_ecu/config/Dcm.json](../autosar_ecu/config/Dcm.json)、[autosar_ecu/src/App_Cluster.c](../autosar_ecu/src/App_Cluster.c)、[autosar_ecu/scripts/uds_tester.py](../autosar_ecu/scripts/uds_tester.py)
+> 預估閱讀時間：約 2.5 分鐘｜對應程式：[simple_ecu/config/Dcm.json](../simple_ecu/config/Dcm.json)、[simple_ecu/src/App_Cluster.c](../simple_ecu/src/App_Cluster.c)、[simple_ecu/scripts/uds_tester.py](../simple_ecu/scripts/uds_tester.py)
 
 車子開進保養廠時，技師把診斷儀插上 OBD-II 接口，就能讀出車身碼（VIN）、即時水溫轉速甚至故障碼。這套全球車廠共通的「問答協定」就是 **UDS（Unified Diagnostic Services，ISO 14229）**。
 
@@ -41,9 +41,9 @@ UDS 的設計規則非常好記：**請求服務編號（SID）若成功，回�
 想在自己電腦上親眼看到這整個問答過程，只需對運行中的 QEMU 執行：
 
 ```bash
-./env/bin/python3 autosar_ecu/scripts/uds_tester.py --port 9000 --all
+./env/bin/python3 simple_ecu/scripts/uds_tester.py --port 9000 --all
 ```
 
 ---
 
-[← 上一篇：07 — 儀表 SWC 與安全降級](./07-cluster-swc-failsafe.md) ｜ [目錄](./README.md) ｜ [下一篇：09 — 虛實串接與自動化端對端驗證 →](./09-host-bridge-and-testing.md)
+[← 上一篇：07 — 儀表狀態機（FSM）與安全降級](./07-cluster-swc-failsafe.md) ｜ [目錄](./README.md) ｜ [下一篇：09 — 虛實串接與自動化端對端驗證 →](./09-host-bridge-and-testing.md)

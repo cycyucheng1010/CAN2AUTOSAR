@@ -2,7 +2,7 @@
 
 Strictly read-only with respect to both `example/` and `submodules/autoas-as/`:
 1. Reads `example/my_vehicle.dbc` using `cantools`.
-2. Emits an `autoas-as` `ascyacc.py`-compatible Com DBC into `autosar_ecu/build/cfg/my_vehicle_com.dbc`
+2. Emits an `autoas-as` `ascyacc.py`-compatible Com DBC into `simple_ecu/build/cfg/my_vehicle_com.dbc`
    containing the periodic Com application messages (excluding ISO-TP/UDS frames routed via CanTp/Dcm).
 3. Verifies UDS diagnostic frame IDs in `CanIf.json` match `example/my_vehicle.dbc`.
 4. Invokes `submodules/autoas-as/tools/generator` to emit:

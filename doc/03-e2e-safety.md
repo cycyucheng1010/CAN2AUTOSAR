@@ -1,6 +1,6 @@
 # 03 — 功能安全第一課：E2E Profile 11 防篡改與防當機
 
-> 預估閱讀時間：約 2.5 分鐘｜對應程式：[example/sim_modules/e2e_p11.py](../example/sim_modules/e2e_p11.py)、[autosar_ecu/config/E2E.json](../autosar_ecu/config/E2E.json)
+> 預估閱讀時間：約 2.5 分鐘｜對應程式：[example/sim_modules/e2e_p11.py](../example/sim_modules/e2e_p11.py)、[simple_ecu/config/E2E.json](../simple_ecu/config/E2E.json)
 
 ## 為什麼 CAN 本身有 CRC 還不夠？
 
@@ -38,7 +38,7 @@ Byte 7    : [3:0] EngineData_Counter      (4 bit, offset=56) ← 防卡死/重�
 
 在我們的整合架構中，**Python 端（`AMSC_Engine`）負責 `Protect` 封裝**，**QEMU C 語言端（`autoas-as` `E2E.c`）負責 `Check` 驗證**（反之 `0x200` 則是 QEMU 封裝、Python 驗證）。只要其中一個 bit 的順序或偏移量差一點點，雙方就會全部拒收！
 
-[example/sim_modules/e2e_p11.py](../example/sim_modules/e2e_p11.py) 與 [autosar_ecu/config/E2E.json](../autosar_ecu/config/E2E.json) 精準對齊了相同的參數：`DataIDMode = "NIBBLE"`、`CRCOffset = 48`、`CounterOffset = 56`、`DataIDNibbleOffset = 60`。當測試故意翻轉 Byte 6（Bad CRC）時，QEMU 端會立刻印出 `E2EE :[0] P11 Wrong Crc` 並拒收該幀！
+[example/sim_modules/e2e_p11.py](../example/sim_modules/e2e_p11.py) 與 [simple_ecu/config/E2E.json](../simple_ecu/config/E2E.json) 精準對齊了相同的參數：`DataIDMode = "NIBBLE"`、`CRCOffset = 48`、`CounterOffset = 56`、`DataIDNibbleOffset = 60`。當測試故意翻轉 Byte 6（Bad CRC）時，QEMU 端會立刻印出 `E2EE :[0] P11 Wrong Crc` 並拒收該幀！
 
 ---
 
